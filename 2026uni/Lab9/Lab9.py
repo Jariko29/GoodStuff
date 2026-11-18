@@ -68,7 +68,15 @@ def plot_spectrum(file_name, output_name, vertical_lines=()):
     plt.gca().xaxis.set_major_locator(MultipleLocator(1000))
     plt.grid(True, alpha=0.3)
     for pulse_height in vertical_lines:
-        plt.axvline(pulse_height, color="red", linestyle="--", linewidth=1.5)
+        plt.axvline(
+            pulse_height,
+            color="red",
+            linestyle="--",
+            linewidth=1.5,
+            label="Compton limit",
+        )
+    if vertical_lines:
+        plt.legend()
     plt.xlabel("Pulse height")
     plt.ylabel("Count")
     plt.tight_layout()
@@ -178,17 +186,30 @@ name_23_co = ['23_co_1thin_300s.txt','23_co_2thin_300s.txt','23_co_1fat_300s.txt
 name_23_cs = ['23_cs_1fat_200s.txt','23_cs_2fat_200s.txt','23_cs_3fat_200s.txt','23_cs_4fat_200s.txt']
 name_23_na = ['23_na_1thin_200s.txt','23_na_2thin_200s.txt','23_na_1fat_200s.txt','23_na_1fat_1thin_200s.txt']
 
-#for i in range(len(name_22)):
-#    plot_spectrum(name_22[i], name_22[i][:-4]+'.png')
+compton_limit_kev = {
+    "co": compton("co"),
+    "cs": compton("cs"),
+    "na": compton("na"),
+}
+compton_limit_pulse_height = {
+    source: (energy + 13.70) / 0.1480
+    for source, energy in compton_limit_kev.items()
+}
+for file_name, source in zip(name_22, ("co", "cs", "na")):
+    plot_spectrum(
+        file_name,
+        file_name[:-4] + ".png",
+        vertical_lines=[compton_limit_pulse_height[source]],
+    )
 
-#for i in range(len(name_23_co)):
-#    plot_spectrum(name_23_co[i], name_23_co[i][:-4]+'.png')
+for i in range(len(name_23_co)):
+    plot_spectrum(name_23_co[i], name_23_co[i][:-4]+'.png')
 
-#for i in range(len(name_23_cs)):
-#    plot_spectrum(name_23_cs[i], name_23_cs[i][:-4]+'.png')
+for i in range(len(name_23_cs)):
+    plot_spectrum(name_23_cs[i], name_23_cs[i][:-4]+'.png')
 
-#for i in range(len(name_23_na)):
-#    plot_spectrum(name_23_na[i], name_23_na[i][:-4]+'.png')
+for i in range(len(name_23_na)):
+    plot_spectrum(name_23_na[i], name_23_na[i][:-4]+'.png')
 
 
 #-----------------------------------------------------------------------------------
@@ -204,9 +225,9 @@ print(temp)
 measured_gamma.append(a*temp+b)
 print(f'Measured gamma rays Co-60: {measured_gamma[0]} keV, Cs-137: {measured_gamma[1]} keV, Na-22: {measured_gamma[2]} keV')
 
-print(f'{compton('cs')} in keV {(compton('cs') + 13.70) / 0.1480} in pulseheight [Cs-137]')
-print(f'{compton('co')} in keV {(compton('co') + 13.70) / 0.1480} in pulseheight [Co-60]')
-print(f'{compton('na')} in keV {(compton('na') + 13.70) / 0.1480} in pulseheight [Na-22]')
+print(f"{compton_limit_kev['cs']} in keV {compton_limit_pulse_height['cs']} in pulseheight [Cs-137]")
+print(f"{compton_limit_kev['co']} in keV {compton_limit_pulse_height['co']} in pulseheight [Co-60]")
+print(f"{compton_limit_kev['na']} in keV {compton_limit_pulse_height['na']} in pulseheight [Na-22]")
 
 print((1333 + 13.70)/0.1480)
 
@@ -218,7 +239,7 @@ entasi = [i/300 for i in entasi]
 print(entasi)
 
 #-----------------------------------------------------------------------------------------
-#2.3. Προσδιορισμός συντελεστή απορρόφησης Pb
+#2.3 Προσδιορισμός συντελεστή απορρόφησης Pb
 #-----------------------------------------------------------------------------------------
 entasi_co = []
 aporofisi_co = []
@@ -253,7 +274,6 @@ print(f'\nIntensity tou Na-22 {entasi_na}')
 for i in range(len(paxos_na)):
     aporofisi_na.append(radiation(entasi[2],entasi_na[i],paxos_na[i]))
 print(aporofisi_na)
-print(f'Sintelestis aporofisis gia Na-22: {np.average(aporofisi_na)} gia 1037 keV')
 
 plt.figure(figsize=[8,6])
 attenuation_series = [
@@ -286,7 +306,46 @@ plt.xlabel('Επιφανειακή πυκνότητα (gr/cm²)')
 plt.ylabel('Ένταση ακτηνοβολίας Ι (count/sec)')
 plt.grid(True,alpha=0.3)
 plt.legend()
-plt.savefig(Path(__file__).with_name("I os pros x Co"), dpi=300)
+plt.savefig(Path(__file__).with_name("I os pros x"), dpi=300)
+
+attenuation_energy_data = [
+    ("Co-60", 1318.44, -attenuation_slopes["Co-60 1.104 MeV"], "#FB4848"),
+    ("Cs-137", 662.0, -attenuation_slopes["Cs-137 0.477 MeV"], "#532CFF"),
+    ("Na-22", 1250.53, -attenuation_slopes["Na-22 1.037 MeV"], "#000000"),
+]
+
+plt.figure(figsize=(8, 6))
+for source, energy_kev, coefficient, color in attenuation_energy_data:
+    energy_mev = energy_kev / 1000
+    plt.scatter(energy_mev, coefficient, color=color, label=source)
+    plt.annotate(source, (energy_mev, coefficient), xytext=(6, 6), textcoords="offset points")
+# Approximate digitization of the total Pb attenuation curve in the supplied image.
+lead_theoretical_energy_mev = [
+    0.26, 0.32, 0.40, 0.48, 0.60, 0.75, 0.90, 1.10,
+    1.40, 1.70, 2.20, 2.80, 3.80, 5.80, 8.50, 10.0,
+]
+lead_theoretical_attenuation = [
+    0.35, 0.30, 0.22, 0.17, 0.13, 0.10, 0.085, 0.075,
+    0.062, 0.053, 0.047, 0.044, 0.044, 0.047, 0.050, 0.052,
+]
+plt.plot(
+    lead_theoretical_energy_mev,
+    lead_theoretical_attenuation,
+    color="#1489a5",
+    label="Pb theoretical",
+)
+plt.xscale("log")
+plt.xlim(0.1, 10)
+plt.xlabel("Energy (MeV)")
+plt.ylabel("Attenuation coefficient (cm²/g)")
+plt.grid(True, which="both", alpha=0.3)
+plt.legend()
+plt.tight_layout()
+plt.savefig(Path(__file__).with_name("attenuation_coefficient_vs_energy.png"), dpi=300)
+plt.close()
+
+
+
 
 #-----------------------------------------------------------------------------------
 #2.4. Προσδιορισμός ενεργούς διατομής απορρόφησης Pb
