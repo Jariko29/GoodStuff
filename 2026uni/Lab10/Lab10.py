@@ -146,8 +146,8 @@ for material, thickness, intensity, color in attenuation_series:
 
     fit_thickness = np.linspace(0, max(thickness), 100)
     plt.semilogy(
-        measured_thickness,
-        measured_intensity,
+        thickness,
+        intensity,
         "o",
         color=color,
     )
@@ -164,7 +164,7 @@ for material, thickness, intensity, color in attenuation_series:
         markersize=8,
         color=color,
         linestyle="none",
-        label=f"{material} half value (x={half_thickness:.2f})",
+        label=f"{material} half value (x₁/₂={half_thickness:.2f})",
     )
 
 plt.axhline(half_intensity, color="gray", linestyle=":", label="I₀/2")
